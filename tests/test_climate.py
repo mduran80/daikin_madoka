@@ -442,8 +442,8 @@ async def test_range_inactive_outside_auto(hass: HomeAssistant) -> None:
     # COOL mode: range stays off even though the device has it enabled.
     assert entity._range_active is False
     assert entity.supported_features & ClimateEntityFeature.TARGET_TEMPERATURE
-    assert entity.target_temperature == 25
-    assert entity.target_temperature_low is None
+    assert entity.native_target_temperature == 25
+    assert entity.native_target_temperature_low is None
 
 
 async def test_range_active_in_auto_with_range_enabled(
@@ -458,9 +458,9 @@ async def test_range_active_in_auto_with_range_enabled(
 
     assert entity._range_active is True
     assert entity.supported_features & ClimateEntityFeature.TARGET_TEMPERATURE_RANGE
-    assert entity.target_temperature is None
-    assert entity.target_temperature_low == 22
-    assert entity.target_temperature_high == 25
+    assert entity.native_target_temperature is None
+    assert entity.native_target_temperature_low == 22
+    assert entity.native_target_temperature_high == 25
 
 
 async def test_auto_without_range_uses_single_setpoint(
@@ -918,7 +918,7 @@ async def test_target_temperature_follows_the_last_mode_while_off(
     )
     entity = _entity(hass, controller)
 
-    assert entity.target_temperature == 20
+    assert entity.native_target_temperature == 20
 
     await entity.async_set_temperature(**{ATTR_TEMPERATURE: 19})
 
@@ -953,9 +953,9 @@ async def test_range_survives_power_off_after_auto(hass: HomeAssistant) -> None:
     features = entity.supported_features
     assert features & ClimateEntityFeature.TARGET_TEMPERATURE_RANGE
     assert not features & ClimateEntityFeature.TARGET_TEMPERATURE
-    assert entity.target_temperature is None
-    assert entity.target_temperature_low == 22
-    assert entity.target_temperature_high == 25
+    assert entity.native_target_temperature is None
+    assert entity.native_target_temperature_low == 22
+    assert entity.native_target_temperature_high == 25
 
 
 # --- min_differential on a range-capable unit ------------------------------
