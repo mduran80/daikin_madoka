@@ -35,3 +35,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$TAG" daikin_madoka.zip --clobber
+
+  audit:
+    # Runs after the upload: before it, the release would have no zip to compare with its tag.
+    # Reports what this release changes in the risk profile since the previous one (new risky
+    # code, dependencies, hosts, a zip that differs from its tag) in the job summary.
+    name: Audit what the release changes (ha-customs)
+    needs: zip
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: dasimon135/ha-customs@5f37598987f5bf0fef78f467cfdceee914674a28 # main, 2026-12-14
+        with:
+          tag: ${{ github.event.release.tag_name || inputs.tag }}
