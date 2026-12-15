@@ -15,6 +15,8 @@
 using esphome::madoka_base::decode_flag;
 using esphome::madoka_base::decode_outdoor_temperature;
 using esphome::madoka_base::DEFROST_BIT;
+using esphome::madoka_base::encode_setpoint;
+using esphome::madoka_base::setback_allowed;
 using esphome::madoka_base::FRAME_HEADER_SIZE;
 using esphome::madoka_base::frame_function_id;
 using esphome::madoka_base::FrameArgument;
@@ -192,6 +194,32 @@ int main() {
     CHECK(!decode_flag(arg, SETBACK_BIT, on) && on);
     CHECK(next_frame_argument(f, pos, arg) == FrameArgumentResult::OK);
     CHECK(!decode_flag(arg, DEFROST_BIT, on) && on);
+  }
+
+  // Setback setpoints (function 0x0021 / 0x4021): 1/128 C big-endian, as
+  // captured on a BRC1H by the reporter of #175 (10 C = 05.00, 15 C = 07.80,
+  // 35 C = 11.80) and as the app writes them (12 C = 06.00).
+  {
+    uint8_t hi = 0, lo = 0;
+    encode_setpoint(10, hi, lo);
+    CHECK(hi == 0x05 && lo == 0x00);
+    encode_setpoint(15, hi, lo);
+    CHECK(hi == 0x07 && lo == 0x80);
+    encode_setpoint(12, hi, lo);
+    CHECK(hi == 0x06 && lo == 0x00);
+    encode_setpoint(35, hi, lo);
+    CHECK(hi == 0x11 && lo == 0x80);
+  }
+  // A setback write goes out only inside the limits the unit reported, and
+  // never before it reported them (-1 = not reported).
+  {
+    CHECK(setback_allowed(10, 10, 15));
+    CHECK(setback_allowed(15, 10, 15));
+    CHECK(!setback_allowed(9, 10, 15));
+    CHECK(!setback_allowed(16, 10, 15));
+    CHECK(!setback_allowed(12, -1, 15));
+    CHECK(!setback_allowed(12, 10, -1));
+    CHECK(!setback_allowed(12, 15, 10));
   }
 
   if (failures != 0) {

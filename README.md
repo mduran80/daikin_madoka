@@ -338,6 +338,10 @@ Add any of these under your `climate: - platform: madoka` block:
       name: "Setback"
     defrost:
       name: "Defrost"
+    setback_heating_setpoint:
+      name: "Setback heating"
+    setback_cooling_setpoint:
+      name: "Setback cooling"
     firmware_version:
       name: "Firmware"
     eye_brightness:
@@ -386,6 +390,7 @@ Each thermostat creates:
 - `binary_sensor.*_setback` — on while the unit runs to hold the setback
   temperature; the climate entity stays `off` meanwhile (optional)
 - `binary_sensor.*_defrost` — on while the indoor unit defrosts or hot-starts (optional)
+- `number.*_setback_heating_setpoint`, `number.*_setback_cooling_setpoint` — setback temperatures (optional)
 - `text_sensor.*_firmware_version` — firmware version (optional)
 - `number.*_eye_brightness` — display LED brightness 0–19 (optional)
 - `button.*_reset_filter` — reset filter timer (optional)
