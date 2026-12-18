@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### No more deprecation warnings on Home Assistant 2026.11 and 2026.12
+
+Home Assistant 2026.11 renamed the climate temperature properties, and the
+log listed five warnings for the thermostat entity at every start
+([#170](https://github.com/dasimon135/daikin_madoka/issues/170)). The old names
+would have stopped working in 2027.11. The entity now uses the new names, and
+still works on releases older than 2026.11, which only know the old ones.
+
+Home Assistant 2026.12 then turned the device information into a dataclass and
+started warning, three times at each start, that the integration read it with
+`.get()`, which stops working in 2027.12. The thermostat's model and RF module
+revisions are now written to the device registry without reading them back.
+The start-up sweep of orphaned devices likewise reads the device's single
+config entry where the release has one, instead of the deprecated list
+(stops working in 2027.10).
+
 ## v3.16.0-beta.4 - December 2026
 
 ### AUTO fan speed only where the unit takes it, and display brightness and contrast

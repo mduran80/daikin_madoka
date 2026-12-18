@@ -3,7 +3,7 @@
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from custom_components.daikin_madoka.util import build_candidates
+from custom_components.daikin_madoka.util import build_candidates, device_entry_ids
 
 ADDRESS = "D0:CF:13:0F:11:F6"
 PROXY_A = "11:11:11:11:11:11"
@@ -291,3 +291,16 @@ def test_the_source_pymadoka_records_is_the_one_the_filter_matches() -> None:
 
     assert recorded == LOCAL_ADAPTER
     assert result == [local.ble_device]
+
+
+def test_device_entry_ids_single_entry_core() -> None:
+    """From 2026.12 a device carries config_entry_id, read without the old set."""
+    device = SimpleNamespace(config_entry_id="abc")
+    assert device_entry_ids(device) == {"abc"}
+    assert device_entry_ids(SimpleNamespace(config_entry_id=None)) == set()
+
+
+def test_device_entry_ids_older_core() -> None:
+    """Before 2026.12 only the config_entries set exists."""
+    device = SimpleNamespace(config_entries={"abc", "def"})
+    assert device_entry_ids(device) == {"abc", "def"}
