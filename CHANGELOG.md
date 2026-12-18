@@ -14,6 +14,9 @@ Home Assistant 2026.12 then turned the device information into a dataclass and
 started warning, three times at each start, that the integration read it with
 `.get()`, which stops working in 2027.12. The thermostat's model and RF module
 revisions are now written to the device registry without reading them back.
+The start-up sweep of orphaned devices likewise reads the device's single
+config entry where the release has one, instead of the deprecated list
+(stops working in 2027.10).
 
 ## v3.16.0-beta.4 - December 2026
 

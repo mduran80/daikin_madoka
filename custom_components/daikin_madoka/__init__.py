@@ -40,6 +40,7 @@ from .coordinator import (
 from .frontend import async_register_card
 from .util import (
     build_candidates,
+    device_entry_ids,
     entry_macs,
     normalize_mac,
     registry_devices,
@@ -78,7 +79,7 @@ def _async_purge_orphan_devices(hass: HomeAssistant) -> None:
             continue
         if any(
             hass.config_entries.async_get_entry(entry_id) is not None
-            for entry_id in device.config_entries
+            for entry_id in device_entry_ids(device)
         ):
             continue
         dev_reg.async_remove_device(device.id)
