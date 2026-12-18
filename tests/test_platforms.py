@@ -4,7 +4,9 @@ from time import monotonic
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
 from pymadoka.connection import ConnectionStatus
+from pymadoka.features.display import DisplayStatus
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant import config_entries
@@ -60,8 +62,10 @@ def _mock_controller() -> MagicMock:
         error_code=None,
         last_error_code=None,
     )
-    controller.eye_brightness.status = SimpleNamespace(brightness=10)
-    controller.eye_brightness.update = AsyncMock()
+    controller.display.status = DisplayStatus(
+        brightness=13, contrast=9, ring_brightness=10
+    )
+    controller.display.update = AsyncMock()
     controller.reset_clean_filter_timer.update = AsyncMock()
     return controller
 
@@ -490,13 +494,40 @@ async def test_number_setup_state_and_write(hass: HomeAssistant) -> None:
     coordinator, entry = _coordinator(hass, controller)
     entities = await _setup_platform(number_platform, hass, coordinator, entry)
 
-    assert [entity.unique_id for entity in entities] == [f"{MAC}_eye_brightness"]
-    number = entities[0]
-    assert number.native_value == 10
+    # The ring keeps the unique_id it had as "eye brightness".
+    assert [entity.unique_id for entity in entities] == [
+        f"{MAC}_eye_brightness",
+        f"{MAC}_display_brightness",
+        f"{MAC}_display_contrast",
+    ]
+    ring, brightness, contrast = entities
+    assert (ring.native_value, brightness.native_value, contrast.native_value) == (
+        10,
+        13,
+        9,
+    )
 
-    await number.async_set_native_value(5.0)
-    status = controller.eye_brightness.update.call_args[0][0]
-    assert status.brightness == 5
+    controller.display.status = None
+    assert ring.native_value is None
 
-    controller.eye_brightness.status = None
-    assert number.native_value is None
+
+@pytest.mark.parametrize(
+    ("index", "expected"),
+    [
+        (0, {0x33: b"\x05"}),  # status ring
+        (1, {0x32: b"\x05"}),  # display brightness
+        (2, {0x31: b"\x05"}),  # display contrast
+    ],
+)
+async def test_number_writes_its_level_alone(
+    hass: HomeAssistant, index: int, expected: dict
+) -> None:
+    """The official app writes one parameter of 0x4302 at a time."""
+    controller = _mock_controller()
+    coordinator, entry = _coordinator(hass, controller)
+    entities = await _setup_platform(number_platform, hass, coordinator, entry)
+
+    await entities[index].async_set_native_value(5.0)
+
+    status = controller.display.update.call_args[0][0]
+    assert status.get_values() == expected

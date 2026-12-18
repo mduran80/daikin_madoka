@@ -200,6 +200,12 @@
     "number": {
       "eye_brightness": {
         "name": "Luminosità della spia"
+      },
+      "display_brightness": {
+        "name": "Luminosità del display"
+      },
+      "display_contrast": {
+        "name": "Contrasto del display"
       }
     }
   },

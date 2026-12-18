@@ -150,6 +150,23 @@ class DaikinMadokaClimate(MadokaEntity, ClimateEntity):
     _attr_hvac_modes = [*HA_MODE_TO_DAIKIN, HVACMode.OFF]
     _attr_fan_modes = list(HA_FAN_MODE_TO_DAIKIN)
 
+    @property
+    def fan_modes(self) -> list[str]:
+        """The fan speeds the unit accepts.
+
+        Function 0x0050 reports a mask of the accepted speeds per mode
+        (arguments 0x12 cooling, 0x13 heating), and bit 0 is the automatic
+        speed: an indoor unit without it ignores an AUTO write, from the
+        official app as much as from here. pymadoka-ng reads it as
+        supports_auto, true until the masks have been read.
+        """
+        if self._is_ventilation:
+            return self._attr_fan_modes
+        status = self.controller.fan_speed.status
+        if status is not None and not status.supports_auto:
+            return [mode for mode in self._attr_fan_modes if mode != FAN_AUTO]
+        return self._attr_fan_modes
+
     def __init__(self, coordinator, device_type: str = DEFAULT_DEVICE_TYPE) -> None:
         """Initialize; a VAM exposes only OFF + FAN_ONLY and two fan speeds."""
         super().__init__(coordinator)
