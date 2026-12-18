@@ -200,6 +200,12 @@
     "number": {
       "eye_brightness": {
         "name": "Luminosité du voyant"
+      },
+      "display_brightness": {
+        "name": "Luminosité de l'écran"
+      },
+      "display_contrast": {
+        "name": "Contraste de l'écran"
       }
     }
   },

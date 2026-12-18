@@ -1,5 +1,32 @@
 # Changelog
 
+## v3.16.0-beta.4 - December 2026
+
+### AUTO fan speed only where the unit takes it, and display brightness and contrast
+
+pymadoka-ng 0.7.0. This beta also carries everything in v3.16.0-beta.3,
+unchanged. Both changes come from
+[@andreaippo](https://github.com/andreaippo)'s work on the library
+([pymadoka#17](https://github.com/dasimon135/pymadoka/issues/17)).
+
+**AUTO is no longer offered to a unit that ignores it.** Some indoor units do
+not accept the automatic fan speed, from the official app either: picking it
+did nothing. The thermostat reports which speeds the unit accepts, and the fan
+modes now follow it. A unit offers AUTO until that report has been read, so
+nothing disappears on a value nobody has seen yet. Ventilation (VAM) units
+keep their two speeds, as before.
+
+**Two new settings for the thermostat's display:** brightness and contrast of
+the screen, each on the same 0 to 19 scale as the existing slider. That
+existing slider never dimmed the screen: it dims the status ring around it, so
+its English name is now "Status ring brightness". It keeps its entity id and
+its history, and the French, Spanish and Italian names already said so. The
+card's brightness slider stays on the ring.
+
+Run on four BRC1H before release: the two units that refuse the automatic
+speed lost AUTO, the two that accept it kept it, and all four read and wrote
+the display levels.
+
 ## v3.16.0-beta.3 - November 2026
 
 ### A thermistor no longer reads 16384 degrees
