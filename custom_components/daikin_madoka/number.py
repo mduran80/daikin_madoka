@@ -47,6 +47,7 @@ class MadokaDisplayNumber(MadokaEntity, NumberEntity):
     def __init__(self, coordinator: MadokaCoordinator, level: str, key: str) -> None:
         super().__init__(coordinator, key)
         self._level = level
+        self._key = key
         self._attr_translation_key = key
 
     @property
@@ -60,7 +61,7 @@ class MadokaDisplayNumber(MadokaEntity, NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         """Write this level alone, as the official app does."""
         await self._async_execute(
-            f"set {self._attr_translation_key.replace('_', ' ')}",
+            f"set {self._key.replace('_', ' ')}",
             lambda: self.controller.display.update(
                 DisplayStatus(**{self._level: int(value)})
             ),
