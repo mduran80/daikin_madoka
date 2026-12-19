@@ -97,11 +97,12 @@ esp32:
   variant: esp32s3
   framework:
     type: esp-idf
-    # Épingler ESP-IDF 5.5.5 : la 5.5.6, par défaut depuis ESPHome 2026.10,
-    # efface la clé d'appairage du thermostat à la reconnexion suivante
-    # (issues #145, #146). À retirer quand ESPHome livrera le correctif
-    # (esphome/esphome#21880).
-    version: 5.5.5
+    # ESP-IDF 5.5.6 et 6.1.1 effacent la clé d'appairage du thermostat à la
+    # reconnexion suivante (issues #145, #146). ESPHome le contourne
+    # (esphome/esphome#22559) : rien à ajouter avec ESPHome 2026.12 ou plus
+    # récent, ni avec 2026.11 compilé sous Linux ou macOS (le Device Builder
+    # de Home Assistant). Sous ESPHome 2026.10, sous 2026.11 compilé sous
+    # Windows ou via PlatformIO, ajouter ici : version: 5.5.5 (ou 5.4.4).
     sdkconfig_options:
       CONFIG_BT_ENABLED: y
       CONFIG_BT_BLE_SMP_ENABLE: y
@@ -187,11 +188,12 @@ esp32:
   board: m5stack-atom
   framework:
     type: esp-idf
-    # Épingler ESP-IDF 5.5.5 : la 5.5.6, par défaut depuis ESPHome 2026.10,
-    # efface la clé d'appairage du thermostat à la reconnexion suivante
-    # (issues #145, #146). À retirer quand ESPHome livrera le correctif
-    # (esphome/esphome#21880).
-    version: 5.5.5
+    # ESP-IDF 5.5.6 et 6.1.1 effacent la clé d'appairage du thermostat à la
+    # reconnexion suivante (issues #145, #146). ESPHome le contourne
+    # (esphome/esphome#22559) : rien à ajouter avec ESPHome 2026.12 ou plus
+    # récent, ni avec 2026.11 compilé sous Linux ou macOS (le Device Builder
+    # de Home Assistant). Sous ESPHome 2026.10, sous 2026.11 compilé sous
+    # Windows ou via PlatformIO, ajouter ici : version: 5.5.5 (ou 5.4.4).
 
 logger:
 
