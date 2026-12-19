@@ -2336,12 +2336,24 @@ class MadokaCoordinator(DataUpdateCoordinator[dict]):
         )
         if device is None:
             return
-        info = self.device_info
+        # Built from the values, not read back from device_info: DeviceInfo is
+        # a dataclass from Home Assistant 2026.12 and .get() on it is
+        # deprecated (stops working in 2027.12), while 2025.3 has no attributes.
+        sw_version, hw_version = self._radio_versions()
         registry.async_update_device(
             device.id,
-            model=info.get("model"),
-            sw_version=info.get("sw_version"),
-            hw_version=info.get("hw_version"),
+            model=BRC1H_NAME_PREFIX,
+            sw_version=sw_version,
+            hw_version=hw_version,
+        )
+
+    def _radio_versions(self) -> tuple[str | None, str | None]:
+        """Return the RF module's software and hardware revisions."""
+        info = self.controller.info or {}
+        radio = info.get("Software Revision String")
+        return (
+            f"RF module {radio}" if radio else None,
+            info.get("Hardware Revision String"),
         )
 
     @property
@@ -2359,13 +2371,12 @@ class MadokaCoordinator(DataUpdateCoordinator[dict]):
         # The Daikin firmware revision (the 01.10.03 form quoted in issues) is
         # not published here at all; reading it needs a protocol command that
         # pymadoka-ng does not implement.
-        info = self.controller.info or {}
-        radio = info.get("Software Revision String")
+        sw_version, hw_version = self._radio_versions()
         return DeviceInfo(
             identifiers={(DOMAIN, self.address)},
             name=self.device_name,
             manufacturer="DAIKIN",
             model=BRC1H_NAME_PREFIX,
-            sw_version=f"RF module {radio}" if radio else None,
-            hw_version=info.get("Hardware Revision String"),
+            sw_version=sw_version,
+            hw_version=hw_version,
         )

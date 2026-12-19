@@ -89,6 +89,26 @@ inline bool decode_outdoor_temperature(uint8_t raw, int &celsius) {
   return true;
 }
 
+// Unit status flags carried by function 0x0100, next to the clean-filter one:
+// argument 0x41 bit 2 is defrost / hot start, argument 0x42 bit 0 is setback
+// running. Layout from the MIT-licensed fluppie/madoka integration
+// (decoder.py, NOTIFICATION_BITS). Defrost is the bit pymadoka-ng reads, and
+// was seen on during a real defrost cycle (#159).
+static const uint8_t UNIT_STATUS_DEFROST = 0x41;
+static const uint8_t DEFROST_BIT = 2;
+static const uint8_t UNIT_STATUS_SETBACK = 0x42;
+static const uint8_t SETBACK_BIT = 0;
+
+/// Read one bit of a one-byte flag argument into `on`. Returns false, and
+/// leaves `on` alone, when the argument is empty: "not reported" is not "off".
+inline bool decode_flag(const FrameArgument &arg, uint8_t bit, bool &on) {
+  if (arg.len < 1) {
+    return false;
+  }
+  on = ((arg.value[0] >> bit) & 0x01) != 0;
+  return true;
+}
+
 /// Function id of a frame. Only call when frame.size() >= FRAME_HEADER_SIZE.
 inline uint16_t frame_function_id(const std::vector<uint8_t> &frame) {
   return static_cast<uint16_t>(frame[2] << 8 | frame[3]);

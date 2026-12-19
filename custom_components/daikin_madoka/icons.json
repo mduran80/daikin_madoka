@@ -70,6 +70,12 @@
     "number": {
       "eye_brightness": {
         "default": "mdi:brightness-6"
+      },
+      "display_brightness": {
+        "default": "mdi:brightness-percent"
+      },
+      "display_contrast": {
+        "default": "mdi:contrast-box"
       }
     }
   }

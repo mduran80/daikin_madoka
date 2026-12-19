@@ -44,6 +44,11 @@ from .const import (
 from .coordinator import MadokaConfigEntry
 from .entity import MadokaEntity
 
+# Home Assistant 2026.11 renamed the climate temperature members to native_*
+# (the old names warn and stop working in 2027.11). Older cores only read the
+# old names, so they are aliased below when the core predates the rename.
+_NATIVE_TEMPERATURES = hasattr(ClimateEntity, "native_current_temperature")
+
 # HVACMode.OFF has no Daikin operation mode on purpose: the BRC1H models
 # "off" as a power state, not a mode. async_set_hvac_mode handles OFF by
 # writing the power state only, and hvac_mode reports OFF from the power
@@ -142,13 +147,32 @@ class DaikinMadokaClimate(MadokaEntity, ClimateEntity):
 
     _attr_name = None
     _attr_translation_key = "madoka"
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+    if not _NATIVE_TEMPERATURES:
+        _attr_temperature_unit = UnitOfTemperature.CELSIUS
     # The BLE frames carry 1/128 degree resolution, but pymadoka-ng's SetPointStatus API is
     # whole-degree only (int setpoints, round() on decode), so a finer step
     # would just snap back after the next poll.
     _attr_target_temperature_step = 1
     _attr_hvac_modes = [*HA_MODE_TO_DAIKIN, HVACMode.OFF]
     _attr_fan_modes = list(HA_FAN_MODE_TO_DAIKIN)
+
+    @property
+    def fan_modes(self) -> list[str]:
+        """The fan speeds the unit accepts.
+
+        Function 0x0050 reports a mask of the accepted speeds per mode
+        (arguments 0x12 cooling, 0x13 heating), and bit 0 is the automatic
+        speed: an indoor unit without it ignores an AUTO write, from the
+        official app as much as from here. pymadoka-ng reads it as
+        supports_auto, true until the masks have been read.
+        """
+        if self._is_ventilation:
+            return self._attr_fan_modes
+        status = self.controller.fan_speed.status
+        if status is not None and not status.supports_auto:
+            return [mode for mode in self._attr_fan_modes if mode != FAN_AUTO]
+        return self._attr_fan_modes
 
     def __init__(self, coordinator, device_type: str = DEFAULT_DEVICE_TYPE) -> None:
         """Initialize; a VAM exposes only OFF + FAN_ONLY and two fan speeds."""
@@ -208,14 +232,14 @@ class DaikinMadokaClimate(MadokaEntity, ClimateEntity):
         return features
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         """Return the current temperature."""
         if self.controller.temperatures.status is None:
             return None
         return self.controller.temperatures.status.indoor
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         """Return the temperature we try to reach."""
         if self._is_ventilation:
             return None
@@ -226,18 +250,28 @@ class DaikinMadokaClimate(MadokaEntity, ClimateEntity):
         return self._set_point.cooling_set_point
 
     @property
-    def target_temperature_low(self) -> float | None:
+    def native_target_temperature_low(self) -> float | None:
         """Return the lower (heating) setpoint in AUTO range mode."""
         if (set_point := self._set_point) is None or not self._range_active:
             return None
         return set_point.heating_set_point
 
     @property
-    def target_temperature_high(self) -> float | None:
+    def native_target_temperature_high(self) -> float | None:
         """Return the upper (cooling) setpoint in AUTO range mode."""
         if (set_point := self._set_point) is None or not self._range_active:
             return None
         return set_point.cooling_set_point
+
+    if not _NATIVE_TEMPERATURES:
+        current_temperature = property(lambda self: self.native_current_temperature)
+        target_temperature = property(lambda self: self.native_target_temperature)
+        target_temperature_low = property(
+            lambda self: self.native_target_temperature_low
+        )
+        target_temperature_high = property(
+            lambda self: self.native_target_temperature_high
+        )
 
     def _register_limits(
         self,
@@ -476,12 +510,12 @@ class DaikinMadokaClimate(MadokaEntity, ClimateEntity):
             self.controller.operation_mode.status.operation_mode
             == OperationModeEnum.AUTO
         ):
-            current = self.current_temperature
+            current = self.native_current_temperature
             if current is None:
                 return None
             if self._range_active:
-                low = self.target_temperature_low
-                high = self.target_temperature_high
+                low = self.native_target_temperature_low
+                high = self.native_target_temperature_high
                 if low is None or high is None:
                     return None
                 if current < low:
@@ -489,9 +523,9 @@ class DaikinMadokaClimate(MadokaEntity, ClimateEntity):
                 if current > high:
                     return HVACAction.COOLING
                 return HVACAction.IDLE
-            if self.target_temperature is None:
+            if self.native_target_temperature is None:
                 return None
-            if self.target_temperature >= current:
+            if self.native_target_temperature >= current:
                 return HVACAction.HEATING
             return HVACAction.COOLING
 

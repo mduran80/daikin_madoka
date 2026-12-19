@@ -38,6 +38,10 @@ climate:
       name: "Madoka Outdoor Temperature"
     clean_filter:
       name: "Madoka Clean Filter"
+    setback:
+      name: "Madoka Setback"
+    defrost:
+      name: "Madoka Defrost"
     firmware_version:
       name: "Madoka Firmware"
     eye_brightness:

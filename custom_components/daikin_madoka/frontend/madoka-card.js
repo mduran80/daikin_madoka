@@ -313,7 +313,9 @@ class MadokaCard extends HTMLElement {
         const dc = st.attributes.device_class;
         if (!out.outdoor && domain === "sensor" && /outdoor|exterieur|exterior/.test(eid)) out.outdoor = eid;
         if (!out.indoor && domain === "sensor" && dc === "temperature" && /indoor|interieur|interior/.test(eid)) out.indoor = eid;
-        if (!out.brightness && domain === "number") out.brightness = eid;
+        // The display levels are numbers too: only a number with no
+        // registry key at all can be the ring by elimination.
+        if (!out.brightness && domain === "number" && !reg[eid].translation_key) out.brightness = eid;
         if (!out.filter && domain === "binary_sensor" && dc === "problem") out.filter = eid;
         if (!out.rssi && domain === "sensor" && dc === "signal_strength") out.rssi = eid;
         // The device also owns a "reset filter" button, so match on the

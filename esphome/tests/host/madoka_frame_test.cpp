@@ -12,12 +12,15 @@
 #include <cstdlib>
 #include <vector>
 
+using esphome::madoka_base::decode_flag;
 using esphome::madoka_base::decode_outdoor_temperature;
+using esphome::madoka_base::DEFROST_BIT;
 using esphome::madoka_base::FRAME_HEADER_SIZE;
 using esphome::madoka_base::frame_function_id;
 using esphome::madoka_base::FrameArgument;
 using esphome::madoka_base::FrameArgumentResult;
 using esphome::madoka_base::next_frame_argument;
+using esphome::madoka_base::SETBACK_BIT;
 
 static int failures = 0;
 
@@ -158,6 +161,37 @@ int main() {
     CHECK(decode_outdoor_temperature(0x85, c) && c == -5);
     CHECK(decode_outdoor_temperature(0x80, c) && c == 0);
     CHECK(decode_outdoor_temperature(0xFE, c) && c == -126);
+  }
+  // Unit status flags (function 0x0100): defrost is bit 2 of 0x41, setback is
+  // bit 0 of 0x42. The neighbouring bits must not trigger either.
+  {
+    size_t pos = FRAME_HEADER_SIZE;
+    FrameArgument arg;
+    bool on = false;
+    auto f = frame(0x0100, {0x41, 0x01, 0x04, 0x42, 0x01, 0x01, 0x62, 0x01, 0x00});
+    CHECK(next_frame_argument(f, pos, arg) == FrameArgumentResult::OK);
+    CHECK(arg.id == 0x41 && decode_flag(arg, DEFROST_BIT, on) && on);
+    CHECK(next_frame_argument(f, pos, arg) == FrameArgumentResult::OK);
+    CHECK(arg.id == 0x42 && decode_flag(arg, SETBACK_BIT, on) && on);
+
+    pos = FRAME_HEADER_SIZE;
+    f = frame(0x0100, {0x41, 0x01, 0x0B, 0x42, 0x01, 0xFE});
+    CHECK(next_frame_argument(f, pos, arg) == FrameArgumentResult::OK);
+    CHECK(decode_flag(arg, DEFROST_BIT, on) && !on);
+    on = true;
+    CHECK(next_frame_argument(f, pos, arg) == FrameArgumentResult::OK);
+    CHECK(decode_flag(arg, SETBACK_BIT, on) && !on);
+  }
+  // An empty flag argument is "not reported", not "off": nothing is written.
+  {
+    size_t pos = FRAME_HEADER_SIZE;
+    FrameArgument arg;
+    bool on = true;
+    auto f = frame(0x0100, {0x42, 0xFF, 0x41, 0x00});
+    CHECK(next_frame_argument(f, pos, arg) == FrameArgumentResult::OK);
+    CHECK(!decode_flag(arg, SETBACK_BIT, on) && on);
+    CHECK(next_frame_argument(f, pos, arg) == FrameArgumentResult::OK);
+    CHECK(!decode_flag(arg, DEFROST_BIT, on) && on);
   }
 
   if (failures != 0) {

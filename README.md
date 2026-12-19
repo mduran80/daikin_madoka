@@ -362,6 +362,10 @@ Add any of these under your `climate: - platform: madoka` block:
       name: "Outdoor Temperature"
     clean_filter:
       name: "Filter Alert"
+    setback:
+      name: "Setback"
+    defrost:
+      name: "Defrost"
     firmware_version:
       name: "Firmware"
     eye_brightness:
@@ -407,6 +411,9 @@ Each thermostat creates:
 - `climate.*` — thermostat (mode, setpoint, fan speed, current temperature)
 - `sensor.*_outdoor_temperature` — outdoor temperature (optional)
 - `binary_sensor.*_clean_filter` — filter alert (optional)
+- `binary_sensor.*_setback` — on while the unit runs to hold the setback
+  temperature; the climate entity stays `off` meanwhile (optional)
+- `binary_sensor.*_defrost` — on while the indoor unit defrosts or hot-starts (optional)
 - `text_sensor.*_firmware_version` — firmware version (optional)
 - `number.*_eye_brightness` — display LED brightness 0–19 (optional)
 - `button.*_reset_filter` — reset filter timer (optional)

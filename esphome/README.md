@@ -151,6 +151,10 @@ climate:
       name: "Madoka living room outdoor temperature"
     clean_filter:
       name: "Madoka living room filter"
+    setback:
+      name: "Madoka living room setback"
+    defrost:
+      name: "Madoka living room defrost"
     firmware_version:
       name: "Madoka living room firmware"
     eye_brightness:
@@ -234,9 +238,16 @@ Every `climate: - platform: madoka` block can expose auxiliary entities:
 
 - `outdoor_temperature` — outdoor temperature sensor
 - `clean_filter` — binary sensor, on when the filter needs cleaning
+- `setback` — binary sensor, on while the unit runs to hold the setback
+  temperature. The climate entity stays `off` during that time, because the
+  thermostat itself is switched off
+- `defrost` — binary sensor, on while the indoor unit defrosts or hot-starts
 - `firmware_version` — diagnostic text sensor for the version read from the controller
 - `eye_brightness` — number (0-19) setting the front LED brightness
 - `reset_filter` — button acknowledging the filter alert and resetting its timer
+
+`setback` and `defrost` are unknown while the thermostat is disconnected, and
+stay unknown if it does not report the flag.
 
 ## The madoka_vam component (VAM ventilation)
 

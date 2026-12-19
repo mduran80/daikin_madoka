@@ -4,6 +4,7 @@
 #include <vector>
 #include <string>
 
+#include "esphome/components/binary_sensor/binary_sensor.h"
 #include "esphome/components/madoka_base/madoka_base.h"
 #include "esphome/components/sensor/sensor.h"
 
@@ -59,6 +60,8 @@ class Madoka : public madoka_base::MadokaBase {
   // the argument keeps the equal-pair behaviour.
   uint8_t min_differential_ = 0;
   sensor::Sensor *outdoor_temperature_sensor_{nullptr};
+  binary_sensor::BinarySensor *setback_binary_sensor_{nullptr};
+  binary_sensor::BinarySensor *defrost_binary_sensor_{nullptr};
 
   const char *tag_() const override;
   const char *label_() const override { return "Daikin Madoka Climate Controller"; }
@@ -73,6 +76,8 @@ class Madoka : public madoka_base::MadokaBase {
  public:
   void dump_config() override;
   void set_outdoor_temperature_sensor(sensor::Sensor *sensor) { this->outdoor_temperature_sensor_ = sensor; }
+  void set_setback_binary_sensor(binary_sensor::BinarySensor *sensor) { this->setback_binary_sensor_ = sensor; }
+  void set_defrost_binary_sensor(binary_sensor::BinarySensor *sensor) { this->defrost_binary_sensor_ = sensor; }
   void set_dual_setpoint(bool dual_setpoint) { this->dual_setpoint_ = dual_setpoint; }
   climate::ClimateTraits traits() override {
     auto traits = climate::ClimateTraits();

@@ -7,6 +7,7 @@ import pytest
 from pymadoka import (
     ConnectionException,
     FanSpeedEnum,
+    FanSpeedStatus,
     OperationModeEnum,
     VentilationModeEnum,
     VentilationStatus,
@@ -86,9 +87,7 @@ def _mock_controller() -> MagicMock:
         operation_mode=OperationModeEnum.COOL
     )
     controller.operation_mode.update = AsyncMock()
-    controller.fan_speed.status = SimpleNamespace(
-        cooling_fan_speed=FanSpeedEnum.HIGH, heating_fan_speed=FanSpeedEnum.LOW
-    )
+    controller.fan_speed.status = FanSpeedStatus(FanSpeedEnum.HIGH, FanSpeedEnum.LOW)
     controller.fan_speed.update = AsyncMock()
     controller.temperatures.status = SimpleNamespace(indoor=23.0, outdoor=30.0)
     controller.set_point.status = _set_point_status()
@@ -249,6 +248,54 @@ async def test_thermostat_keeps_all_fan_speeds(hass: HomeAssistant) -> None:
     assert entity.fan_modes == [FAN_LOW, FAN_MEDIUM, FAN_HIGH, FAN_AUTO]
 
 
+def _fan_speed_status(heating_mask: int | None) -> FanSpeedStatus:
+    """The fan speed block as read from 0x0050, heating mask as given."""
+    status = FanSpeedStatus()
+    values = {0x20: bytearray([0x01]), 0x21: bytearray([0x01])}
+    if heating_mask is not None:
+        values |= {0x12: bytearray([0x1D]), 0x13: bytearray([heating_mask])}
+    status.set_values(values)
+    return status
+
+
+async def test_a_unit_refusing_auto_is_not_offered_it(hass: HomeAssistant) -> None:
+    """0x0c on the heating mask: the unit ignores AUTO, so it is not offered."""
+    controller = _mock_controller()
+    controller.fan_speed.status = _fan_speed_status(0x0C)
+    entity = _entity(hass, controller)
+
+    assert entity.fan_modes == [FAN_LOW, FAN_MEDIUM, FAN_HIGH]
+
+
+async def test_a_unit_accepting_auto_keeps_it(hass: HomeAssistant) -> None:
+    controller = _mock_controller()
+    controller.fan_speed.status = _fan_speed_status(0x0D)
+    entity = _entity(hass, controller)
+
+    assert entity.fan_modes == [FAN_LOW, FAN_MEDIUM, FAN_HIGH, FAN_AUTO]
+
+
+@pytest.mark.parametrize("unread", [None, "no status"])
+async def test_auto_is_offered_until_the_masks_are_read(
+    hass: HomeAssistant, unread: str | None
+) -> None:
+    """Nothing is taken away on the strength of a value nobody has read."""
+    controller = _mock_controller()
+    controller.fan_speed.status = None if unread else _fan_speed_status(None)
+    entity = _entity(hass, controller)
+
+    assert entity.fan_modes == [FAN_LOW, FAN_MEDIUM, FAN_HIGH, FAN_AUTO]
+
+
+async def test_ventilation_ignores_the_thermostat_masks(hass: HomeAssistant) -> None:
+    """A VAM's two speeds come from 0x0031, whatever 0x0050 reports."""
+    controller = _mock_ventilation_controller()
+    controller.fan_speed.status = _fan_speed_status(0x0C)
+    entity = _entity(hass, controller, DEVICE_TYPE_VENTILATION)
+
+    assert entity.fan_modes == [FAN_LOW, FAN_HIGH]
+
+
 # --- Ventilation (VAM, function 0x0031) ------------------------------------
 
 
@@ -395,8 +442,8 @@ async def test_range_inactive_outside_auto(hass: HomeAssistant) -> None:
     # COOL mode: range stays off even though the device has it enabled.
     assert entity._range_active is False
     assert entity.supported_features & ClimateEntityFeature.TARGET_TEMPERATURE
-    assert entity.target_temperature == 25
-    assert entity.target_temperature_low is None
+    assert entity.native_target_temperature == 25
+    assert entity.native_target_temperature_low is None
 
 
 async def test_range_active_in_auto_with_range_enabled(
@@ -411,9 +458,9 @@ async def test_range_active_in_auto_with_range_enabled(
 
     assert entity._range_active is True
     assert entity.supported_features & ClimateEntityFeature.TARGET_TEMPERATURE_RANGE
-    assert entity.target_temperature is None
-    assert entity.target_temperature_low == 22
-    assert entity.target_temperature_high == 25
+    assert entity.native_target_temperature is None
+    assert entity.native_target_temperature_low == 22
+    assert entity.native_target_temperature_high == 25
 
 
 async def test_auto_without_range_uses_single_setpoint(
@@ -871,7 +918,7 @@ async def test_target_temperature_follows_the_last_mode_while_off(
     )
     entity = _entity(hass, controller)
 
-    assert entity.target_temperature == 20
+    assert entity.native_target_temperature == 20
 
     await entity.async_set_temperature(**{ATTR_TEMPERATURE: 19})
 
@@ -906,9 +953,9 @@ async def test_range_survives_power_off_after_auto(hass: HomeAssistant) -> None:
     features = entity.supported_features
     assert features & ClimateEntityFeature.TARGET_TEMPERATURE_RANGE
     assert not features & ClimateEntityFeature.TARGET_TEMPERATURE
-    assert entity.target_temperature is None
-    assert entity.target_temperature_low == 22
-    assert entity.target_temperature_high == 25
+    assert entity.native_target_temperature is None
+    assert entity.native_target_temperature_low == 22
+    assert entity.native_target_temperature_high == 25
 
 
 # --- min_differential on a range-capable unit ------------------------------

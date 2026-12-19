@@ -125,6 +125,13 @@ climate:
       name: "Madoka living room outdoor temperature"
     clean_filter:
       name: "Madoka living room filter"
+    # On while the unit runs to hold the setback temperature (the climate
+    # entity itself stays off during that time)
+    setback:
+      name: "Madoka living room setback"
+    # On while the indoor unit defrosts or hot-starts
+    defrost:
+      name: "Madoka living room defrost"
     firmware_version:
       name: "Madoka living room firmware"
     eye_brightness:

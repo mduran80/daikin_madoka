@@ -48,6 +48,14 @@ void Madoka::on_disconnect_() {
   // A VAM has no setpoint, so clearing it is the thermostat's business rather
   // than the base's.
   this->target_temperature = NAN;
+  // Both say what the unit is doing right now. Go back to unknown rather than
+  // keep showing "running" for as long as the thermostat is out of reach.
+  if (this->setback_binary_sensor_ != nullptr) {
+    this->setback_binary_sensor_->invalidate_state();
+  }
+  if (this->defrost_binary_sensor_ != nullptr) {
+    this->defrost_binary_sensor_->invalidate_state();
+  }
 }
 
 void Madoka::control(const ClimateCall &call) {
@@ -290,6 +298,16 @@ void Madoka::parse_cb_(std::vector<uint8_t> msg) {
       this->for_each_argument_(msg, [this](const FrameArgument &arg) {
         if (arg.id == 0x62 && this->clean_filter_binary_sensor_ != nullptr && arg.len >= 1) {
           this->clean_filter_binary_sensor_->publish_state((arg.value[0] & 0x01) == 0x01);
+        } else if (arg.id == UNIT_STATUS_SETBACK && this->setback_binary_sensor_ != nullptr) {
+          bool on;
+          if (decode_flag(arg, SETBACK_BIT, on)) {
+            this->setback_binary_sensor_->publish_state(on);
+          }
+        } else if (arg.id == UNIT_STATUS_DEFROST && this->defrost_binary_sensor_ != nullptr) {
+          bool on;
+          if (decode_flag(arg, DEFROST_BIT, on)) {
+            this->defrost_binary_sensor_->publish_state(on);
+          }
         }
       });
       break;

@@ -1,5 +1,60 @@
 # Changelog
 
+## Unreleased
+
+### No more deprecation warnings on Home Assistant 2026.11 and 2026.12
+
+Home Assistant 2026.11 renamed the climate temperature properties, and the
+log listed five warnings for the thermostat entity at every start
+([#170](https://github.com/dasimon135/daikin_madoka/issues/170)). The old names
+would have stopped working in 2027.11. The entity now uses the new names, and
+still works on releases older than 2026.11, which only know the old ones.
+
+Home Assistant 2026.12 then turned the device information into a dataclass and
+started warning, three times at each start, that the integration read it with
+`.get()`, which stops working in 2027.12. The thermostat's model and RF module
+revisions are now written to the device registry without reading them back.
+The start-up sweep of orphaned devices likewise reads the device's single
+config entry where the release has one, instead of the deprecated list
+(stops working in 2027.10).
+
+### The ESPHome component keeps building on ESPHome 2027.5
+
+Since ESPHome 2026.11, building the component warned three times that
+`EntityBase::get_name()` is deprecated, and ESPHome 2027.5 removes it, which
+would have stopped the component from compiling
+([#179](https://github.com/dasimon135/daikin_madoka/issues/179)). Those calls
+only put the entity name into a warning in the log. They now use
+`get_log_name()` from ESPHome 2026.11 on, and the old call on earlier
+releases, where the new one does not exist yet.
+
+## v3.16.0-beta.4 - December 2026
+
+### AUTO fan speed only where the unit takes it, and display brightness and contrast
+
+pymadoka-ng 0.7.0. This beta also carries everything in v3.16.0-beta.3,
+unchanged. Both changes come from
+[@andreaippo](https://github.com/andreaippo)'s work on the library
+([pymadoka#17](https://github.com/dasimon135/pymadoka/issues/17)).
+
+**AUTO is no longer offered to a unit that ignores it.** Some indoor units do
+not accept the automatic fan speed, from the official app either: picking it
+did nothing. The thermostat reports which speeds the unit accepts, and the fan
+modes now follow it. A unit offers AUTO until that report has been read, so
+nothing disappears on a value nobody has seen yet. Ventilation (VAM) units
+keep their two speeds, as before.
+
+**Two new settings for the thermostat's display:** brightness and contrast of
+the screen, each on the same 0 to 19 scale as the existing slider. That
+existing slider never dimmed the screen: it dims the status ring around it, so
+its English name is now "Status ring brightness". It keeps its entity id and
+its history, and the French, Spanish and Italian names already said so. The
+card's brightness slider stays on the ring.
+
+Run on four BRC1H before release: the two units that refuse the automatic
+speed lost AUTO, the two that accept it kept it, and all four read and wrote
+the display levels.
+
 ## v3.16.0-beta.3 - November 2026
 
 ### A thermistor no longer reads 16384 degrees

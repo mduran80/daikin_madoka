@@ -12,6 +12,7 @@ from esphome.components import (
 from esphome.const import (
     CONF_ID,
     DEVICE_CLASS_PROBLEM,
+    DEVICE_CLASS_RUNNING,
     DEVICE_CLASS_TEMPERATURE,
     STATE_CLASS_MEASUREMENT,
     UNIT_CELSIUS,
@@ -24,6 +25,8 @@ AUTO_LOAD = ["binary_sensor", "button", "madoka_base", "number", "sensor", "text
 CONF_DUAL_SETPOINT = "dual_setpoint"
 CONF_OUTDOOR_TEMPERATURE = "outdoor_temperature"
 CONF_CLEAN_FILTER = "clean_filter"
+CONF_SETBACK = "setback"
+CONF_DEFROST = "defrost"
 CONF_FIRMWARE_VERSION = "firmware_version"
 CONF_EYE_BRIGHTNESS = "eye_brightness"
 CONF_RESET_FILTER = "reset_filter"
@@ -66,6 +69,14 @@ CONFIG_SCHEMA = (
                 device_class=DEVICE_CLASS_PROBLEM,
                 icon="mdi:air-filter",
             ),
+            cv.Optional(CONF_SETBACK): binary_sensor.binary_sensor_schema(
+                device_class=DEVICE_CLASS_RUNNING,
+                icon="mdi:thermometer-low",
+            ),
+            cv.Optional(CONF_DEFROST): binary_sensor.binary_sensor_schema(
+                device_class=DEVICE_CLASS_RUNNING,
+                icon="mdi:snowflake-melt",
+            ),
             cv.Optional(CONF_FIRMWARE_VERSION): text_sensor.text_sensor_schema(
                 icon="mdi:chip",
             ),
@@ -97,6 +108,14 @@ async def to_code(config):
     if conf := config.get(CONF_CLEAN_FILTER):
         clean_filter_sensor = await binary_sensor.new_binary_sensor(conf)
         cg.add(var.set_clean_filter_binary_sensor(clean_filter_sensor))
+
+    if conf := config.get(CONF_SETBACK):
+        setback_sensor = await binary_sensor.new_binary_sensor(conf)
+        cg.add(var.set_setback_binary_sensor(setback_sensor))
+
+    if conf := config.get(CONF_DEFROST):
+        defrost_sensor = await binary_sensor.new_binary_sensor(conf)
+        cg.add(var.set_defrost_binary_sensor(defrost_sensor))
 
     if conf := config.get(CONF_FIRMWARE_VERSION):
         firmware_sensor = await text_sensor.new_text_sensor(conf)
