@@ -28,6 +28,30 @@ only put the entity name into a warning in the log. They now use
 `get_log_name()` from ESPHome 2026.11 on, and the old call on earlier
 releases, where the new one does not exist yet.
 
+### Documentation: pairing on Home Assistant OS, and no more ESP-IDF pin
+
+The README said Home Assistant OS gives no shell on the host's Bluetooth
+stack, so a thermostat could only be paired through an ESPHome proxy there.
+Users have since paired BRC1H with the host's own adapter, on a Raspberry Pi
+([#149](https://github.com/dasimon135/daikin_madoka/issues/149),
+[#172](https://github.com/dasimon135/daikin_madoka/issues/172)): the official
+Terminal & SSH app reaches the host's Bluetooth stack, and `bluetoothctl`
+with `agent KeyboardDisplay` and `default-agent` is what makes the code
+appear on the thermostat. The
+[README](https://github.com/dasimon135/daikin_madoka#via-the-ha-hosts-own-adapter)
+and the French guide now give the full sequence and the traps to avoid. It
+is not tested here, since every thermostat here is behind a proxy.
+
+The proxy example no longer pins ESP-IDF 5.5.5
+([#145](https://github.com/dasimon135/daikin_madoka/issues/145)). ESPHome
+now works around the ESP-IDF bug that made a proxy forget a thermostat's key
+at the next reconnect: from ESPHome 2026.12 on any computer, and in 2026.11
+when built on Linux or macOS, which includes the ESPHome Device Builder app
+in Home Assistant. Five proxies here have run without the pin since
+2026-12-07 and none has lost a key. The pin is still needed on ESPHome
+2026.10, on 2026.11 built on Windows, and through the PlatformIO toolchain;
+[docs/esphome-proxy.md](https://github.com/dasimon135/daikin_madoka/blob/main/docs/esphome-proxy.md) lists those cases.
+
 ## v3.16.0-beta.4 - December 2026
 
 ### AUTO fan speed only where the unit takes it, and display brightness and contrast
