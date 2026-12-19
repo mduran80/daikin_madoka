@@ -18,6 +18,16 @@ The start-up sweep of orphaned devices likewise reads the device's single
 config entry where the release has one, instead of the deprecated list
 (stops working in 2027.10).
 
+### The ESPHome component keeps building on ESPHome 2027.5
+
+Since ESPHome 2026.11, building the component warned three times that
+`EntityBase::get_name()` is deprecated, and ESPHome 2027.5 removes it, which
+would have stopped the component from compiling
+([#179](https://github.com/dasimon135/daikin_madoka/issues/179)). Those calls
+only put the entity name into a warning in the log. They now use
+`get_log_name()` from ESPHome 2026.11 on, and the old call on earlier
+releases, where the new one does not exist yet.
+
 ## v3.16.0-beta.4 - December 2026
 
 ### AUTO fan speed only where the unit takes it, and display brightness and contrast
