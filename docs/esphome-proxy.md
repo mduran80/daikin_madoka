@@ -48,17 +48,24 @@ esphome:
 packages:
   esphome.bluetooth-proxy: github://esphome/bluetooth-proxies/m5stack/m5stack-atom-s3.yaml@main
 
-# Pin ESP-IDF 5.5.5 (merged into the package's esp32: block). ESPHome 2026.10
-# and later build with ESP-IDF 5.5.6 by default, which clears a bonded
-# device's key on every plain re-encryption: the BRC1H works once, then shows
-# a new pairing prompt at the next reconnect and stays unavailable until
-# someone confirms it (issues #145, #146). Remove the pin once an ESPHome
-# release ships an ESP-IDF with the fix (espressif/esp-idf#19303, PR #19322;
-# esphome/esphome#21880).
-esp32:
-  framework:
-    type: esp-idf
-    version: 5.5.5
+# ESP-IDF 5.5.6 and 6.1.1 clear a bonded device's key on every plain
+# re-encryption: the BRC1H works once, then shows a new pairing prompt at the
+# next reconnect and stays unavailable until someone confirms it (issues #145,
+# #146; espressif/esp-idf#19303). ESPHome works around it (esphome/esphome#22559)
+# when it builds with its default native ESP-IDF toolchain:
+#   - ESPHome 2026.12.0 and later, on any host: nothing to add.
+#   - ESPHome 2026.11.x: nothing to add on Linux or macOS, which includes the
+#     ESPHome Device Builder app in Home Assistant; a build on Windows does not
+#     get the workaround.
+# On ESPHome 2026.10.x, on 2026.11.x built on Windows, or through the
+# PlatformIO toolchain, pin an ESP-IDF without the bug instead (5.5.5, or
+# 5.4.4; 5.3.x no longer builds since ESPHome 2026.10). The pin merges into
+# the package's esp32: block:
+#
+# esp32:
+#   framework:
+#     type: esp-idf
+#     version: 5.5.5
 
 # --- Pairing support for the Daikin BRC1H (Madoka) ---
 # io_capability enables the MITM-capable pairing (display + yes/no
