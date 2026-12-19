@@ -30,16 +30,30 @@
 
 Le thermostat doit être appairé manuellement avec le serveur HA :
 
+Sur Home Assistant OS, `bluetoothctl` est disponible dans l'app officielle
+**Terminal & SSH**. Restez devant le thermostat, écran allumé, et fermez l'app
+Daikin sur les téléphones proches (un téléphone connecté bloque l'appairage).
+
 ```bash
 bluetoothctl
 agent KeyboardDisplay
-remove <MAC_DU_MADOKA>
+default-agent
+remove <MAC_DU_MADOKA>   # seulement si l'hôte connaît déjà le thermostat
 scan on
 # Attendre que le MAC apparaisse
 scan off
 pair <MAC_DU_MADOKA>
-# Accepter le code sur le thermostat
+# Taper yes ET valider sur le thermostat tout de suite (quelques secondes)
+info <MAC_DU_MADOKA>     # vérifier Paired: yes et Bonded: yes
+trust <MAC_DU_MADOKA>
+disconnect <MAC_DU_MADOKA>
+exit
 ```
+
+Sans `agent KeyboardDisplay` et `default-agent`, aucun code ne s'affiche et le
+thermostat raccroche. Si `pair` échoue avec `AuthenticationFailed`, le
+thermostat garde un ancien appairage : l'oublier dans son menu Bluetooth, puis
+réessayer une fois.
 
 ### Configuration HA
 
