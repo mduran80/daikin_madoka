@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### ESPHome: setback and defrost binary sensors
+
+The ESPHome component has two new optional binary sensors on the `madoka`
+climate platform, `setback` and `defrost`, both requested by
+[@gelly9](https://github.com/gelly9)
+([#175](https://github.com/dasimon135/daikin_madoka/issues/175)). Setback turns
+on while the unit runs its setback function, heating or cooling a room with the
+thermostat switched off. Defrost follows the same bit as the integration's
+defrost sensor. Both go back to unknown when the Bluetooth link drops. The
+reporter tested them on BRC1H, with heating setback.
+
+```yaml
+climate:
+  - platform: madoka
+    # ...
+    setback:
+      name: Setback active
+    defrost:
+      name: Defrost
+```
+
+They already shipped in v3.16.0-beta.4, whose notes did not mention them.
+
 ### No more deprecation warnings on Home Assistant 2026.11 and 2026.12
 
 Home Assistant 2026.11 renamed the climate temperature properties, and the
