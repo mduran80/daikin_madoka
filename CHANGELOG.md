@@ -4,8 +4,8 @@
 
 The four v3.16.0 betas, as one stable release, on pymadoka-ng 0.7.0. The code
 is that of v3.16.0-beta.4, plus the changes below that follow it: the
-deprecation fixes for Home Assistant 2026.11 and 2026.12 and the ESPHome
-`get_log_name()` change.
+deprecation fixes for Home Assistant 2026.11 and 2026.12, the ESPHome
+`get_log_name()` change and the ESPHome setback temperatures.
 
 ### What the thermostat reports about the unit
 
