@@ -1,6 +1,70 @@
 # Changelog
 
-## Unreleased
+## v3.16.0 - December 2026
+
+The four v3.16.0 betas, as one stable release, on pymadoka-ng 0.7.0. The code
+is that of v3.16.0-beta.4, plus the changes below that follow it: the
+deprecation fixes for Home Assistant 2026.11 and 2026.12 and the ESPHome
+`get_log_name()` change.
+
+### What the thermostat reports about the unit
+
+Each thermostat gets a **Defrost** binary sensor, on while the indoor unit
+defrosts or hot-starts and holds back its fan, so an automation can bring in
+another heat source meanwhile
+([#159](https://github.com/dasimon135/daikin_madoka/issues/159)). Its device
+class is `running` and it is enabled by default. It is confirmed on a real
+unit: on a ducted FBA100A it turned on for the six minutes of a defrost cycle.
+
+Also new, as diagnostic entities, **disabled by default**:
+
+- an **Error code** sensor, and **Error**, **Warning** and **Alarm** binary
+  sensors. The code (such as `U4-01`) shows only while one of those three
+  flags is set, because the thermostat keeps answering the last code it
+  recorded long after the fault clears. That recorded code stays available as
+  the sensor's `last_error_code` attribute;
+- six thermistor sensors, the readings the Madoka Assistant app shows on its
+  "Unit status" screen
+  ([#162](https://github.com/dasimon135/daikin_madoka/issues/162)): suction
+  air, liquid pipe and gas pipe on the indoor unit, air, heat exchanger and
+  compressor discharge on the outdoor unit. Reading them takes about ten
+  exchanges with the thermostat, so the integration only does it when at least
+  one of them is enabled, and then at most every five minutes. Enabling one
+  reloads the integration. A sensor the unit does not have shows unknown, and
+  so does every sensor if no read has succeeded for fifteen minutes. A reading
+  with bit 14 set, which showed 16384 °C or more, is now read correctly. How
+  the unit reports a temperature below zero is not confirmed yet.
+
+The thermistor sequence and its decoding come from a capture of the app by the
+reporter of #162, on a ducted FBA100A with an AZAS100M7V1B outdoor unit. The
+bit layouts of the status flags come from the
+[isakLevinson/madoka](https://github.com/isakLevinson/madoka) integration. A
+VAM is not asked for the defrost and error status, so it gets none of those
+entities.
+
+### AUTO fan speed only where the unit takes it, and display brightness and contrast
+
+Both changes come from
+[@andreaippo](https://github.com/andreaippo)'s work on the library
+([pymadoka#17](https://github.com/dasimon135/pymadoka/issues/17)).
+
+**AUTO is no longer offered to a unit that ignores it.** Some indoor units do
+not accept the automatic fan speed, from the official app either: picking it
+did nothing. The thermostat reports which speeds the unit accepts, and the fan
+modes now follow it. A unit offers AUTO until that report has been read, so
+nothing disappears on a value nobody has seen yet. Ventilation (VAM) units
+keep their two speeds, as before.
+
+**Two new settings for the thermostat's display:** brightness and contrast of
+the screen, each on the same 0 to 19 scale as the existing slider. That
+existing slider never dimmed the screen: it dims the status ring around it, so
+its English name is now "Status ring brightness". It keeps its entity id and
+its history, and the French, Spanish and Italian names already said so. The
+card's brightness slider stays on the ring.
+
+Run on four BRC1H before beta.4: the two units that refuse the automatic speed
+lost AUTO, the two that accept it kept it, and all four read and wrote the
+display levels.
 
 ### ESPHome: setback and defrost binary sensors
 
@@ -23,7 +87,7 @@ climate:
       name: Defrost
 ```
 
-They already shipped in v3.16.0-beta.4, whose notes did not mention them.
+They first shipped in v3.16.0-beta.4.
 
 ### No more deprecation warnings on Home Assistant 2026.11 and 2026.12
 
