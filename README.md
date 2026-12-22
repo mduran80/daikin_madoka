@@ -195,35 +195,63 @@ Remember the bond is per proxy: re-pairing restores one path, and another proxy 
 
 📘 **Reference proxy setup**: for the complete, annotated configuration — including a pairing responder per thermostat that pushes the 6-digit pairing code to Home Assistant as a notification (so you know *which* thermostat is pairing through *which* proxy), the passive-proxy alternative, and a troubleshooting table for multi-proxy homes — see **[docs/esphome-proxy.md](docs/esphome-proxy.md)**.
 
-#### Via the HA host's own adapter (not validated)
+#### Via the HA host's own adapter
 
-> ⚠️ **This route is not validated on hardware.** The config flow cannot pair
-> over the local adapter by itself: the BRC1H only accepts a pairing confirmed
-> with its 6-digit code, and Home Assistant registers no Bluetooth pairing
-> agent to offer that confirmation. On Home Assistant OS this shows up as an
-> immediate refusal with nothing on the thermostat's screen
-> ([#143](https://github.com/dasimon135/daikin_madoka/issues/143)). The device
-> has to be paired once from the host first, as below. That needs
-> a shell on the host's own Bluetooth stack, which Home Assistant OS does not
-> give you out of the box. Even then, every report of "the BRC1H is discovered,
-> the passkey appears, and the link drops seconds later" has come from a
-> built-in adapter or a USB dongle, and in at least one case the bare
-> `bluetoothctl` procedure below failed identically with no integration
-> involved. If pairing does not complete here, the ESPHome proxy above is the
-> supported answer — not more attempts on the local adapter.
+> ℹ️ **Reported working by users, not tested here** (all thermostats here sit
+> behind ESPHome proxies). A user runs three BRC1H this way on Home Assistant
+> OS with a Raspberry Pi 4's built-in adapter
+> ([#149](https://github.com/dasimon135/daikin_madoka/issues/149#issuecomment-7475975259)),
+> and the sequence below paired a BRC1H52W on another Pi
+> ([#172](https://github.com/dasimon135/daikin_madoka/issues/172#issuecomment-7498250902)).
 
-Pair the device once from the host:
+The config flow cannot pair over the local adapter by itself: the BRC1H only
+accepts a pairing confirmed with its 6-digit code, and Home Assistant registers
+no Bluetooth pairing agent to offer that confirmation. On its own, setup is
+refused with nothing on the thermostat's screen
+([#143](https://github.com/dasimon135/daikin_madoka/issues/143),
+[#172](https://github.com/dasimon135/daikin_madoka/issues/172)). Pair the
+thermostat once from the host with `bluetoothctl`, then finish the setup in
+Home Assistant.
+
+**Reaching `bluetoothctl` on Home Assistant OS:** install the official
+**Terminal & SSH** app and open it from the sidebar. `bluetoothctl` is
+available there and talks to the host's Bluetooth stack.
+
+**Before you start:** stand next to the thermostat with its screen awake, and
+close the Daikin app on any phone nearby (a phone connected to the BRC1H blocks
+the pairing).
 
 ```bash
 bluetoothctl
 agent KeyboardDisplay
-remove <MAC_ADDRESS>
+default-agent
+remove <MAC_ADDRESS>     # only if the host already knows the thermostat
 scan on
-# wait for device to appear, then:
+# wait until the BRC1H shows up, then:
 scan off
 pair <MAC_ADDRESS>
-# accept on thermostat within a few seconds
+# the terminal shows the code and asks to confirm: type yes AND confirm
+# on the thermostat right away, it times out after a few seconds
+info <MAC_ADDRESS>       # check Paired: yes and Bonded: yes
+trust <MAC_ADDRESS>
+disconnect <MAC_ADDRESS>
+exit
 ```
+
+Then add the thermostat in Home Assistant (or submit the setup that was
+waiting).
+
+Without `agent KeyboardDisplay` and `default-agent`, no code appears on the
+thermostat and it hangs up after a few seconds
+(`Connection terminated by remote user`, `AuthenticationCanceled`).
+
+If `pair` fails with `AuthenticationFailed`, the thermostat still holds an old
+bond, for example after the host was reinstalled: forget the pairing in the
+thermostat's Bluetooth menu (in one case, cutting the unit's power at the
+breaker for a minute was needed), then try once more. A built-in adapter has a
+short range: if the BRC1H does not show up during the scan, or the link drops
+during pairing, the ESPHome proxy above is the supported answer, not more
+attempts on the local adapter.
 
 > If running HA in Docker: mount `/var/run/dbus/system_bus_socket` and run in privileged mode.
 

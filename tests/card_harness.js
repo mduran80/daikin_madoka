@@ -178,6 +178,23 @@ const scenarios = {
     const ids = card._resolve();
     return { outdoor: ids.outdoor, indoor: ids.indoor };
   },
+  // The device owns three numbers; the card's slider drives the status ring
+  // even when a display level comes first in the registry.
+  brightness_is_the_ring_not_the_display() {
+    const entities = {
+      [ENTITY]: { device_id: "dev1" },
+      "number.salon_luminosite_de_l_ecran": { device_id: "dev1", translation_key: "display_brightness" },
+      "number.salon_contraste_de_l_ecran": { device_id: "dev1", translation_key: "display_contrast" },
+      "number.salon_luminosite_du_voyant": { device_id: "dev1", translation_key: "eye_brightness" },
+    };
+    const states = {
+      "number.salon_luminosite_de_l_ecran": { state: "13", attributes: {} },
+      "number.salon_contraste_de_l_ecran": { state: "9", attributes: {} },
+      "number.salon_luminosite_du_voyant": { state: "19", attributes: {} },
+    };
+    const card = makeCard({}, makeHass({ entities, states }));
+    return card._resolve().brightness;
+  },
   // The readout follows the presses at once; HA catches up seconds later.
   pending_target_is_shown() {
     const hass = makeHass();

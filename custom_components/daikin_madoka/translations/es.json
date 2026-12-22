@@ -200,6 +200,12 @@
     "number": {
       "eye_brightness": {
         "name": "Brillo del LED"
+      },
+      "display_brightness": {
+        "name": "Brillo de la pantalla"
+      },
+      "display_contrast": {
+        "name": "Contraste de la pantalla"
       }
     }
   },

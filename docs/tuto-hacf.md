@@ -30,16 +30,30 @@
 
 Le thermostat doit être appairé manuellement avec le serveur HA :
 
+Sur Home Assistant OS, `bluetoothctl` est disponible dans l'app officielle
+**Terminal & SSH**. Restez devant le thermostat, écran allumé, et fermez l'app
+Daikin sur les téléphones proches (un téléphone connecté bloque l'appairage).
+
 ```bash
 bluetoothctl
 agent KeyboardDisplay
-remove <MAC_DU_MADOKA>
+default-agent
+remove <MAC_DU_MADOKA>   # seulement si l'hôte connaît déjà le thermostat
 scan on
 # Attendre que le MAC apparaisse
 scan off
 pair <MAC_DU_MADOKA>
-# Accepter le code sur le thermostat
+# Taper yes ET valider sur le thermostat tout de suite (quelques secondes)
+info <MAC_DU_MADOKA>     # vérifier Paired: yes et Bonded: yes
+trust <MAC_DU_MADOKA>
+disconnect <MAC_DU_MADOKA>
+exit
 ```
+
+Sans `agent KeyboardDisplay` et `default-agent`, aucun code ne s'affiche et le
+thermostat raccroche. Si `pair` échoue avec `AuthenticationFailed`, le
+thermostat garde un ancien appairage : l'oublier dans son menu Bluetooth, puis
+réessayer une fois.
 
 ### Configuration HA
 
@@ -97,11 +111,12 @@ esp32:
   variant: esp32s3
   framework:
     type: esp-idf
-    # Épingler ESP-IDF 5.5.5 : la 5.5.6, par défaut depuis ESPHome 2026.10,
-    # efface la clé d'appairage du thermostat à la reconnexion suivante
-    # (issues #145, #146). À retirer quand ESPHome livrera le correctif
-    # (esphome/esphome#21880).
-    version: 5.5.5
+    # ESP-IDF 5.5.6 et 6.1.1 effacent la clé d'appairage du thermostat à la
+    # reconnexion suivante (issues #145, #146). ESPHome le contourne
+    # (esphome/esphome#22559) : rien à ajouter avec ESPHome 2026.12 ou plus
+    # récent, ni avec 2026.11 compilé sous Linux ou macOS (le Device Builder
+    # de Home Assistant). Sous ESPHome 2026.10, sous 2026.11 compilé sous
+    # Windows ou via PlatformIO, ajouter ici : version: 5.5.5 (ou 5.4.4).
     sdkconfig_options:
       CONFIG_BT_ENABLED: y
       CONFIG_BT_BLE_SMP_ENABLE: y
@@ -187,11 +202,12 @@ esp32:
   board: m5stack-atom
   framework:
     type: esp-idf
-    # Épingler ESP-IDF 5.5.5 : la 5.5.6, par défaut depuis ESPHome 2026.10,
-    # efface la clé d'appairage du thermostat à la reconnexion suivante
-    # (issues #145, #146). À retirer quand ESPHome livrera le correctif
-    # (esphome/esphome#21880).
-    version: 5.5.5
+    # ESP-IDF 5.5.6 et 6.1.1 effacent la clé d'appairage du thermostat à la
+    # reconnexion suivante (issues #145, #146). ESPHome le contourne
+    # (esphome/esphome#22559) : rien à ajouter avec ESPHome 2026.12 ou plus
+    # récent, ni avec 2026.11 compilé sous Linux ou macOS (le Device Builder
+    # de Home Assistant). Sous ESPHome 2026.10, sous 2026.11 compilé sous
+    # Windows ou via PlatformIO, ajouter ici : version: 5.5.5 (ou 5.4.4).
 
 logger:
 

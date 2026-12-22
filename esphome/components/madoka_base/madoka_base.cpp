@@ -2,6 +2,8 @@
 
 #include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
+#include "esphome/core/macros.h"
+#include "esphome/core/version.h"
 #include <cinttypes>
 #include <utility>
 
@@ -9,6 +11,15 @@
 
 namespace esphome {
 namespace madoka_base {
+
+// The entity name for a log line. EntityBase::get_name() is deprecated since
+// ESPHome 2026.11.0 and removed in 2027.5.0; get_log_name(), its replacement
+// for logging, only exists from 2026.11.0 on (#179).
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
+#define MADOKA_LOG_NAME() LOG_STR_ARG(this->get_log_name())
+#else
+#define MADOKA_LOG_NAME() this->get_name().c_str()
+#endif
 
 void MadokaBase::setup() {
   this->receive_semaphore_ = xSemaphoreCreateMutex();
@@ -79,7 +90,7 @@ void MadokaBase::register_notify_if_ready_() {
   auto *nfy = this->parent_->get_characteristic(MADOKA_SERVICE_UUID, NOTIFY_CHARACTERISTIC_UUID);
   auto *wwr = this->parent_->get_characteristic(MADOKA_SERVICE_UUID, WWR_CHARACTERISTIC_UUID);
   if (nfy == nullptr || wwr == nullptr) {
-    ESP_LOGW(this->tag_(), "[%s] No control service found at device, not a %s..?", this->get_name().c_str(),
+    ESP_LOGW(this->tag_(), "[%s] No control service found at device, not a %s..?", MADOKA_LOG_NAME(),
              this->label_());
     return;
   }
@@ -89,7 +100,7 @@ void MadokaBase::register_notify_if_ready_() {
   auto status =
       esp_ble_gattc_register_for_notify(this->parent_->get_gattc_if(), this->parent_->get_remote_bda(), nfy->handle);
   if (status) {
-    ESP_LOGW(this->tag_(), "[%s] esp_ble_gattc_register_for_notify failed, status=%d", this->get_name().c_str(),
+    ESP_LOGW(this->tag_(), "[%s] esp_ble_gattc_register_for_notify failed, status=%d", MADOKA_LOG_NAME(),
              status);
     return;
   }
@@ -134,7 +145,7 @@ void MadokaBase::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t g
         break;
       }
       if (param->reg_for_notify.status != ESP_GATT_OK) {
-        ESP_LOGW(this->tag_(), "[%s] Registering for notifications failed, status=%d", this->get_name().c_str(),
+        ESP_LOGW(this->tag_(), "[%s] Registering for notifications failed, status=%d", MADOKA_LOG_NAME(),
                  param->reg_for_notify.status);
         break;
       }

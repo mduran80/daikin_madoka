@@ -60,6 +60,20 @@ def registry_devices(dev_reg: Any) -> list[Any]:
     return devices
 
 
+def device_entry_ids(device: Any) -> set[str]:
+    """The config entries a registry device belongs to, on old and new cores.
+
+    Since Home Assistant 2026.12 a device belongs to a single config entry,
+    read from `config_entry_id`; `config_entries` is deprecated, for removal in
+    2027.10. Older cores only have the `config_entries` set.
+    """
+    try:
+        entry_id = device.config_entry_id
+    except AttributeError:
+        return set(device.config_entries)
+    return {entry_id} if entry_id else set()
+
+
 def device_for_address(
     registry: Any, entry: ConfigEntry | None, domain: str, address: str
 ) -> Any:

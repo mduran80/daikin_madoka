@@ -1,5 +1,107 @@
 # Changelog
 
+## Unreleased
+
+### ESPHome: setback and defrost binary sensors
+
+The ESPHome component has two new optional binary sensors on the `madoka`
+climate platform, `setback` and `defrost`, both requested by
+[@gelly9](https://github.com/gelly9)
+([#175](https://github.com/dasimon135/daikin_madoka/issues/175)). Setback turns
+on while the unit runs its setback function, heating or cooling a room with the
+thermostat switched off. Defrost follows the same bit as the integration's
+defrost sensor. Both go back to unknown when the Bluetooth link drops. The
+reporter tested them on BRC1H, with heating setback.
+
+```yaml
+climate:
+  - platform: madoka
+    # ...
+    setback:
+      name: Setback active
+    defrost:
+      name: Defrost
+```
+
+They already shipped in v3.16.0-beta.4, whose notes did not mention them.
+
+### No more deprecation warnings on Home Assistant 2026.11 and 2026.12
+
+Home Assistant 2026.11 renamed the climate temperature properties, and the
+log listed five warnings for the thermostat entity at every start
+([#170](https://github.com/dasimon135/daikin_madoka/issues/170)). The old names
+would have stopped working in 2027.11. The entity now uses the new names, and
+still works on releases older than 2026.11, which only know the old ones.
+
+Home Assistant 2026.12 then turned the device information into a dataclass and
+started warning, three times at each start, that the integration read it with
+`.get()`, which stops working in 2027.12. The thermostat's model and RF module
+revisions are now written to the device registry without reading them back.
+The start-up sweep of orphaned devices likewise reads the device's single
+config entry where the release has one, instead of the deprecated list
+(stops working in 2027.10).
+
+### The ESPHome component keeps building on ESPHome 2027.5
+
+Since ESPHome 2026.11, building the component warned three times that
+`EntityBase::get_name()` is deprecated, and ESPHome 2027.5 removes it, which
+would have stopped the component from compiling
+([#179](https://github.com/dasimon135/daikin_madoka/issues/179)). Those calls
+only put the entity name into a warning in the log. They now use
+`get_log_name()` from ESPHome 2026.11 on, and the old call on earlier
+releases, where the new one does not exist yet.
+
+### Documentation: pairing on Home Assistant OS, and no more ESP-IDF pin
+
+The README said Home Assistant OS gives no shell on the host's Bluetooth
+stack, so a thermostat could only be paired through an ESPHome proxy there.
+Users have since paired BRC1H with the host's own adapter, on a Raspberry Pi
+([#149](https://github.com/dasimon135/daikin_madoka/issues/149),
+[#172](https://github.com/dasimon135/daikin_madoka/issues/172)): the official
+Terminal & SSH app reaches the host's Bluetooth stack, and `bluetoothctl`
+with `agent KeyboardDisplay` and `default-agent` is what makes the code
+appear on the thermostat. The
+[README](https://github.com/dasimon135/daikin_madoka#via-the-ha-hosts-own-adapter)
+and the French guide now give the full sequence and the traps to avoid. It
+is not tested here, since every thermostat here is behind a proxy.
+
+The proxy example no longer pins ESP-IDF 5.5.5
+([#145](https://github.com/dasimon135/daikin_madoka/issues/145)). ESPHome
+now works around the ESP-IDF bug that made a proxy forget a thermostat's key
+at the next reconnect: from ESPHome 2026.12 on any computer, and in 2026.11
+when built on Linux or macOS, which includes the ESPHome Device Builder app
+in Home Assistant. Five proxies here have run without the pin since
+2026-12-07 and none has lost a key. The pin is still needed on ESPHome
+2026.10, on 2026.11 built on Windows, and through the PlatformIO toolchain;
+[docs/esphome-proxy.md](https://github.com/dasimon135/daikin_madoka/blob/main/docs/esphome-proxy.md) lists those cases.
+
+## v3.16.0-beta.4 - December 2026
+
+### AUTO fan speed only where the unit takes it, and display brightness and contrast
+
+pymadoka-ng 0.7.0. This beta also carries everything in v3.16.0-beta.3,
+unchanged. Both changes come from
+[@andreaippo](https://github.com/andreaippo)'s work on the library
+([pymadoka#17](https://github.com/dasimon135/pymadoka/issues/17)).
+
+**AUTO is no longer offered to a unit that ignores it.** Some indoor units do
+not accept the automatic fan speed, from the official app either: picking it
+did nothing. The thermostat reports which speeds the unit accepts, and the fan
+modes now follow it. A unit offers AUTO until that report has been read, so
+nothing disappears on a value nobody has seen yet. Ventilation (VAM) units
+keep their two speeds, as before.
+
+**Two new settings for the thermostat's display:** brightness and contrast of
+the screen, each on the same 0 to 19 scale as the existing slider. That
+existing slider never dimmed the screen: it dims the status ring around it, so
+its English name is now "Status ring brightness". It keeps its entity id and
+its history, and the French, Spanish and Italian names already said so. The
+card's brightness slider stays on the ring.
+
+Run on four BRC1H before release: the two units that refuse the automatic
+speed lost AUTO, the two that accept it kept it, and all four read and wrote
+the display levels.
+
 ## v3.16.0-beta.3 - November 2026
 
 ### A thermistor no longer reads 16384 degrees
