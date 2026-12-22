@@ -242,12 +242,18 @@ Every `climate: - platform: madoka` block can expose auxiliary entities:
   temperature. The climate entity stays `off` during that time, because the
   thermostat itself is switched off
 - `defrost` — binary sensor, on while the indoor unit defrosts or hot-starts
+- `setback_heating_setpoint`, `setback_cooling_setpoint` — numbers setting the
+  setback temperatures, in whole degrees. The slider covers 10-15 °C (heating)
+  and 33-37 °C (cooling), and a value outside the limits the thermostat itself
+  reports is refused and logged
 - `firmware_version` — diagnostic text sensor for the version read from the controller
 - `eye_brightness` — number (0-19) setting the front LED brightness
 - `reset_filter` — button acknowledging the filter alert and resetting its timer
 
 `setback` and `defrost` are unknown while the thermostat is disconnected, and
-stay unknown if it does not report the flag.
+stay unknown if it does not report the flag. The setback setpoints are read on
+every poll and read back right after a change, so a value the thermostat did
+not accept returns to the one it holds.
 
 ## The madoka_vam component (VAM ventilation)
 

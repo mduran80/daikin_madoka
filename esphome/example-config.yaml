@@ -132,6 +132,11 @@ climate:
     # On while the indoor unit defrosts or hot-starts
     defrost:
       name: "Madoka living room defrost"
+    # Setback temperatures, checked against the limits the thermostat reports
+    setback_heating_setpoint:
+      name: "Madoka living room setback heating"
+    setback_cooling_setpoint:
+      name: "Madoka living room setback cooling"
     firmware_version:
       name: "Madoka living room firmware"
     eye_brightness:
