@@ -42,6 +42,10 @@ climate:
       name: "Madoka Setback"
     defrost:
       name: "Madoka Defrost"
+    setback_heating_setpoint:
+      name: "Madoka Setback Heating"
+    setback_cooling_setpoint:
+      name: "Madoka Setback Cooling"
     firmware_version:
       name: "Madoka Firmware"
     eye_brightness:

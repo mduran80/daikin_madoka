@@ -21,6 +21,13 @@ static const uint16_t CMD_GET_SETPOINT = 0x0040;
 static const uint16_t CMD_SET_SETPOINT = 0x4040;
 static const uint16_t CMD_GET_FAN_SPEED = 0x0050;
 static const uint16_t CMD_SET_FAN_SPEED = 0x4050;
+// Setback setpoints. Layout from the reporter of #175, who read it in the
+// official app; reading confirmed on a BRC1H (heating 10 -> 15 -> 10 C):
+// 0x20 cooling and 0x21 heating setpoint (1/128 C), 0xA2/0xA3 lower and
+// 0xB2/0xB3 upper limits (cooling/heating, whole degrees). The write carries
+// only the argument being changed.
+static const uint16_t CMD_GET_SETBACK = 0x0021;
+static const uint16_t CMD_SET_SETBACK = 0x4021;
 
 void MadokaEyeBrightnessNumber::control(float value) {
   int level = static_cast<int>(value + 0.5f);
@@ -35,6 +42,27 @@ void MadokaEyeBrightnessNumber::control(float value) {
 
 void MadokaResetFilterButton::press_action() { this->parent_->reset_filter(); }
 
+void MadokaSetbackNumber::control(float value) { this->parent_->set_setback_setpoint(this->heating_, value); }
+
+void Madoka::set_setback_setpoint(bool heating, float value) {
+  if (this->node_state != espbt::ClientState::ESTABLISHED) {
+    return;
+  }
+  const int celsius = static_cast<int>(std::lround(value));
+  const int lower = heating ? this->setback_heating_lower_ : this->setback_cooling_lower_;
+  const int upper = heating ? this->setback_heating_upper_ : this->setback_cooling_upper_;
+  if (!setback_allowed(celsius, lower, upper)) {
+    ESP_LOGW(TAG, "Setback %s setpoint %d C refused: the unit accepts %d to %d C", heating ? "heating" : "cooling",
+             celsius, lower, upper);
+    return;
+  }
+  uint8_t hi, lo;
+  encode_setpoint(celsius, hi, lo);
+  this->query_(CMD_SET_SETBACK, std::vector<uint8_t>{(uint8_t) (heating ? 0x21 : 0x20), 0x02, hi, lo}, 200);
+  // Read back on the next poll, which corrects this if the unit did not take it.
+  this->should_update_ = true;
+}
+
 const char *Madoka::tag_() const { return TAG; }
 
 void Madoka::dump_config() { LOG_CLIMATE(TAG, "Daikin Madoka Climate Controller", this); }
@@ -42,6 +70,9 @@ void Madoka::dump_config() { LOG_CLIMATE(TAG, "Daikin Madoka Climate Controller"
 void Madoka::query_appliance_state_() {
   this->query_(CMD_GET_SETPOINT, std::vector<uint8_t>{0x00, 0x00}, 50);
   this->query_(CMD_GET_FAN_SPEED, std::vector<uint8_t>{0x00, 0x00}, 50);
+  if (this->setback_heating_number_ != nullptr || this->setback_cooling_number_ != nullptr) {
+    this->query_(CMD_GET_SETBACK, std::vector<uint8_t>{0x00, 0x00}, 50);
+  }
 }
 
 void Madoka::on_disconnect_() {
@@ -307,6 +338,31 @@ void Madoka::parse_cb_(std::vector<uint8_t> msg) {
           bool on;
           if (decode_flag(arg, DEFROST_BIT, on)) {
             this->defrost_binary_sensor_->publish_state(on);
+          }
+        }
+      });
+      break;
+    case CMD_GET_SETBACK:
+      this->for_each_argument_(msg, [this](const FrameArgument &arg) {
+        if ((arg.id == 0x20 || arg.id == 0x21) && arg.len >= 2) {
+          number::Number *n = arg.id == 0x21 ? this->setback_heating_number_ : this->setback_cooling_number_;
+          if (n != nullptr) {
+            n->publish_state((float) arg.u16() / 128);
+          }
+        } else if (arg.len >= 1) {
+          switch (arg.id) {
+            case 0xA2:
+              this->setback_cooling_lower_ = arg.value[0];
+              break;
+            case 0xA3:
+              this->setback_heating_lower_ = arg.value[0];
+              break;
+            case 0xB2:
+              this->setback_cooling_upper_ = arg.value[0];
+              break;
+            case 0xB3:
+              this->setback_heating_upper_ = arg.value[0];
+              break;
           }
         }
       });

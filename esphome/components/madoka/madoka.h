@@ -25,6 +25,16 @@ class MadokaResetFilterButton : public button::Button, public Parented<Madoka> {
   void press_action() override;
 };
 
+/// Heating or cooling setback setpoint (function 0x0021, argument 0x21 or 0x20).
+class MadokaSetbackNumber : public number::Number, public Parented<Madoka> {
+ public:
+  void set_heating(bool heating) { this->heating_ = heating; }
+  void control(float value) override;
+
+ protected:
+  bool heating_{true};
+};
+
 struct Setpoint {
   uint16_t cooling;
   uint16_t heating;
@@ -62,6 +72,14 @@ class Madoka : public madoka_base::MadokaBase {
   sensor::Sensor *outdoor_temperature_sensor_{nullptr};
   binary_sensor::BinarySensor *setback_binary_sensor_{nullptr};
   binary_sensor::BinarySensor *defrost_binary_sensor_{nullptr};
+  number::Number *setback_heating_number_{nullptr};
+  number::Number *setback_cooling_number_{nullptr};
+  // Limits the unit reports for the setback setpoints, in whole degrees; -1
+  // until it has. A write is refused outside them, or before they are known.
+  int setback_heating_lower_{-1};
+  int setback_heating_upper_{-1};
+  int setback_cooling_lower_{-1};
+  int setback_cooling_upper_{-1};
 
   const char *tag_() const override;
   const char *label_() const override { return "Daikin Madoka Climate Controller"; }
@@ -78,6 +96,9 @@ class Madoka : public madoka_base::MadokaBase {
   void set_outdoor_temperature_sensor(sensor::Sensor *sensor) { this->outdoor_temperature_sensor_ = sensor; }
   void set_setback_binary_sensor(binary_sensor::BinarySensor *sensor) { this->setback_binary_sensor_ = sensor; }
   void set_defrost_binary_sensor(binary_sensor::BinarySensor *sensor) { this->defrost_binary_sensor_ = sensor; }
+  void set_setback_heating_number(number::Number *number) { this->setback_heating_number_ = number; }
+  void set_setback_cooling_number(number::Number *number) { this->setback_cooling_number_ = number; }
+  void set_setback_setpoint(bool heating, float value);
   void set_dual_setpoint(bool dual_setpoint) { this->dual_setpoint_ = dual_setpoint; }
   climate::ClimateTraits traits() override {
     auto traits = climate::ClimateTraits();

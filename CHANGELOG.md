@@ -66,6 +66,27 @@ Run on four BRC1H before beta.4: the two units that refuse the automatic speed
 lost AUTO, the two that accept it kept it, and all four read and wrote the
 display levels.
 
+### ESPHome: setback temperatures
+
+Two optional `number` entities on the `madoka` climate platform,
+`setback_heating_setpoint` and `setback_cooling_setpoint`, set the
+temperatures the unit holds while it is switched off
+([#175](https://github.com/dasimon135/daikin_madoka/issues/175)).
+[@gelly9](https://github.com/gelly9) found the function in the official app
+and tested the heating setpoint on a BRC1H, where the Madoka app showed the
+value written from Home Assistant. Writing the cooling setpoint has not been
+tried on a unit.
+
+```yaml
+climate:
+  - platform: madoka
+    # ...
+    setback_heating_setpoint:
+      name: Setback heating
+    setback_cooling_setpoint:
+      name: Setback cooling
+```
+
 ### ESPHome: setback and defrost binary sensors
 
 The ESPHome component has two new optional binary sensors on the `madoka`

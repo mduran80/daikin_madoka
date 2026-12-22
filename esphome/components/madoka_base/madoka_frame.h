@@ -109,6 +109,25 @@ inline bool decode_flag(const FrameArgument &arg, uint8_t bit, bool &on) {
   return true;
 }
 
+/// A whole-degree setpoint as the BRC1H stores it: 1/128 C, big-endian. Same
+/// encoding for the setpoints (function 0x0040) and the setback setpoints
+/// (function 0x0021).
+inline void encode_setpoint(int celsius, uint8_t &hi, uint8_t &lo) {
+  const uint16_t raw = static_cast<uint16_t>(celsius * 128);
+  hi = static_cast<uint8_t>(raw >> 8);
+  lo = static_cast<uint8_t>(raw & 0xFF);
+}
+
+/// Whether a setback setpoint may be written: only inside the limits the unit
+/// reported (function 0x0021, arguments 0xA2/0xA3 lower, 0xB2/0xB3 upper), and
+/// never before it reported them (-1).
+inline bool setback_allowed(int celsius, int lower, int upper) {
+  if (lower < 0 || upper < 0 || lower > upper) {
+    return false;
+  }
+  return celsius >= lower && celsius <= upper;
+}
+
 /// Function id of a frame. Only call when frame.size() >= FRAME_HEADER_SIZE.
 inline uint16_t frame_function_id(const std::vector<uint8_t> &frame) {
   return static_cast<uint16_t>(frame[2] << 8 | frame[3]);

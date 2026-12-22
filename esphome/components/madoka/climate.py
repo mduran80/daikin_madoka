@@ -14,6 +14,7 @@ from esphome.const import (
     DEVICE_CLASS_PROBLEM,
     DEVICE_CLASS_RUNNING,
     DEVICE_CLASS_TEMPERATURE,
+    ENTITY_CATEGORY_CONFIG,
     STATE_CLASS_MEASUREMENT,
     UNIT_CELSIUS,
 )
@@ -27,7 +28,15 @@ CONF_OUTDOOR_TEMPERATURE = "outdoor_temperature"
 CONF_CLEAN_FILTER = "clean_filter"
 CONF_SETBACK = "setback"
 CONF_DEFROST = "defrost"
+CONF_SETBACK_HEATING = "setback_heating_setpoint"
+CONF_SETBACK_COOLING = "setback_cooling_setpoint"
 CONF_FIRMWARE_VERSION = "firmware_version"
+
+# Slider range of the setback setpoints: what a BRC1H reported to the reporter
+# of #175 (heating 10-15 C, cooling 33-37 C). A write is still checked against
+# the limits the unit itself reports, so this only bounds the slider.
+SETBACK_HEATING_RANGE = (10, 15)
+SETBACK_COOLING_RANGE = (33, 37)
 CONF_EYE_BRIGHTNESS = "eye_brightness"
 CONF_RESET_FILTER = "reset_filter"
 
@@ -43,6 +52,9 @@ madoka_ns = cg.esphome_ns.namespace("madoka")
 Madoka = madoka_ns.class_("Madoka", MadokaBase)
 MadokaEyeBrightnessNumber = madoka_ns.class_(
     "MadokaEyeBrightnessNumber", number.Number, cg.Parented.template(Madoka)
+)
+MadokaSetbackNumber = madoka_ns.class_(
+    "MadokaSetbackNumber", number.Number, cg.Parented.template(Madoka)
 )
 MadokaResetFilterButton = madoka_ns.class_(
     "MadokaResetFilterButton", button.Button, cg.Parented.template(Madoka)
@@ -76,6 +88,20 @@ CONFIG_SCHEMA = (
             cv.Optional(CONF_DEFROST): binary_sensor.binary_sensor_schema(
                 device_class=DEVICE_CLASS_RUNNING,
                 icon="mdi:snowflake-melt",
+            ),
+            cv.Optional(CONF_SETBACK_HEATING): number.number_schema(
+                MadokaSetbackNumber,
+                device_class=DEVICE_CLASS_TEMPERATURE,
+                unit_of_measurement=UNIT_CELSIUS,
+                entity_category=ENTITY_CATEGORY_CONFIG,
+                icon="mdi:thermometer-low",
+            ),
+            cv.Optional(CONF_SETBACK_COOLING): number.number_schema(
+                MadokaSetbackNumber,
+                device_class=DEVICE_CLASS_TEMPERATURE,
+                unit_of_measurement=UNIT_CELSIUS,
+                entity_category=ENTITY_CATEGORY_CONFIG,
+                icon="mdi:thermometer-high",
             ),
             cv.Optional(CONF_FIRMWARE_VERSION): text_sensor.text_sensor_schema(
                 icon="mdi:chip",
@@ -116,6 +142,21 @@ async def to_code(config):
     if conf := config.get(CONF_DEFROST):
         defrost_sensor = await binary_sensor.new_binary_sensor(conf)
         cg.add(var.set_defrost_binary_sensor(defrost_sensor))
+
+    for key, heating, (low, high) in (
+        (CONF_SETBACK_HEATING, True, SETBACK_HEATING_RANGE),
+        (CONF_SETBACK_COOLING, False, SETBACK_COOLING_RANGE),
+    ):
+        if conf := config.get(key):
+            setback_number = await number.new_number(
+                conf, min_value=low, max_value=high, step=1
+            )
+            cg.add(setback_number.set_parent(var))
+            cg.add(setback_number.set_heating(heating))
+            if heating:
+                cg.add(var.set_setback_heating_number(setback_number))
+            else:
+                cg.add(var.set_setback_cooling_number(setback_number))
 
     if conf := config.get(CONF_FIRMWARE_VERSION):
         firmware_sensor = await text_sensor.new_text_sensor(conf)
