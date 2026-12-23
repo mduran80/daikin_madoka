@@ -17,8 +17,9 @@ Assistant entities. No cloud account, no Daikin app, nothing leaves your home.
 ## Will this work for me?
 
 **Your thermostat.** The European BRC1H is the one that has been tested, on
-several units. Other variants speak the same protocol and probably work, but
-nobody has confirmed it — see
+several units. Other variants are unconfirmed, and two are known or reported not
+to be controllable over Bluetooth: the BRC1H71 (North America) and the BRC1HHDAK
+(Altherma 3). See
 [Only the European BRC1H is validated](#only-the-european-brc1h-is-validated).
 Daikin VAM ventilation units work too; that part was contributed and tested by
 someone who owns one.
@@ -606,7 +607,7 @@ their own walkthrough above — see [When a thermostat stops connecting](#when-a
 ### Only the European BRC1H is validated
 
 Everything here is confirmed against a BRC1H. Other regional variants are **not
-verified**, and one of them cannot be supported over Bluetooth at all.
+verified**, and at least one of them cannot be supported over Bluetooth at all.
 
 On a **BRC1H71 (North America)** the Bluetooth link connects and pairs normally,
 state reads come back wrong and commands have no effect — and that is not a gap
@@ -620,6 +621,12 @@ firmware, command whitelist included, in
 There is therefore nothing this integration can add for a BRC1H71 over
 Bluetooth. Driving one from Home Assistant means being on the P1P2 bus, with
 hardware acting as an auxiliary controller — a different project from this one.
+
+The **BRC1HHDAK**, the Madoka fitted with Altherma 3 heat pumps, is reported by
+an owner to use Bluetooth for firmware updates only, which leaves nothing to
+control from Home Assistant
+([#187](https://github.com/dasimon135/daikin_madoka/issues/187)). This has not
+been verified on that hardware here.
 
 If you have a variant that is not a plain BRC1H, say so in your report and
 include the exact model marking. Do not assume a fix that worked on a BRC1H
